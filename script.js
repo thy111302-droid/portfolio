@@ -246,9 +246,11 @@ dialog.onkeydown=e=>{
   }
   if(e.key==='ArrowLeft'||e.key==='ArrowRight')stepCase(e.key==='ArrowLeft'?-1:1);
 };
-document.querySelectorAll('details').forEach((item,i)=>{
+document.querySelectorAll('#skills summary').forEach((summary,i)=>{
+  summary.dataset.index=String(i+1).padStart(2,'0');
+});
+document.querySelectorAll('details').forEach(item=>{
   const summary=item.querySelector('summary');
-  summary.dataset.index=i<2?String(2026-i):'0'+(i-1);
   summary.onclick=async e=>{
     if(reduced.matches)return;
     e.preventDefault();

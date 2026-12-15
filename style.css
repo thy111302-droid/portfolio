@@ -121,6 +121,7 @@ details p{max-width:40em;margin:0 0 1.6em auto}
 #experience details{position:relative;padding-left:28vw}
 #experience summary{position:static}
 #experience summary:before{content:attr(data-index);position:absolute;left:0;font-size:1.3em;color:#bb3918}
+@media(min-width:851px){#experience summary:before{max-width:25vw}}
 #experience:before{content:'';position:absolute;left:2vw;top:0;width:3px;height:90%;background:var(--fire);transform-origin:top;transform:scaleY(var(--line,1))}
 #skills{background:var(--ink);color:var(--paper);display:grid;grid-template-columns:30% 70%;align-items:start}
 #skills h2{grid-row:1/5;position:sticky;top:90px;color:var(--lilac)}
