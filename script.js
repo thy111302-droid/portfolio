@@ -70,15 +70,6 @@ function tick(){ $('#berlin').textContent=clock.format(new Date()); }
 tick();
 setInterval(tick,15000);
 const hero=$('#home');
-const knot=$('#knot');
-let turns=0;
-knot.onclick=()=>knot.style.setProperty('--spin', (++turns*120)+'deg');
-hero.onpointermove=e=>{
-  if(reduced.matches || e.pointerType!=='mouse')return;
-  knot.style.setProperty('--x',(e.clientX/innerWidth-.5)*46+'px');
-  knot.style.setProperty('--y',(e.clientY/innerHeight-.5)*34+'px');
-};
-hero.onpointerleave=()=>{knot.style.removeProperty('--x');knot.style.removeProperty('--y')};
 const covers = [
   ['puzzle.jpg', 'Your Idea and Our Marketing Strategy fit together. We Just Fit!'],
   ['chess.jpg', 'Orange queen facing a distant black king on a chessboard'],
