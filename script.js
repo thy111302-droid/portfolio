@@ -58,7 +58,7 @@ menu.onclick=async e=>{
   if(!link)return;
   e.preventDefault();
   await closeMenu();
-  location.hash=link.hash;
+  if(location.hash!==link.hash)history.pushState(null,'',link.hash);
   const section=$(link.hash);
   section.tabIndex=-1;
   section.focus({preventScroll:true});
@@ -81,10 +81,47 @@ covers.push(`<svg class="cover summit" viewBox="0 0 1254 566" overflow="hidden" 
   <image href="assets/events/summit-color.jpg" width="1254" height="1254"/>
 </svg>`);
 const labels=['Market strategy','Audience research','Startup events'];
+const stack=$('#stack');
+const projectNav=document.createElement('div');
+projectNav.className='project-nav';
+projectNav.setAttribute('role','navigation');
+projectNav.setAttribute('aria-label','Project index');
+const number=n=>String(n).padStart(2,'0');
+projectNav.innerHTML='<span class="current-work"></span>';
+const indicators=projectsData.map((project,i)=>{
+  const button=document.createElement('button');
+  button.textContent=number(i+1);
+  button.setAttribute('aria-label',number(i+1)+' · '+project.title);
+  button.title=project.title;
+  button.onclick=()=>goToProject(i);
+  projectNav.append(button);
+  return button;
+});
+stack.append(projectNav);
+// Keep anchors in normal flow. A stuck card no longer reports its original top.
+const stops=projectsData.map((project,i)=>{
+  const anchor=document.createElement('div');
+  anchor.id='work-'+(i+1);
+  anchor.className='work-stop';
+  return anchor;
+});
+function goToProject(i,focus=false){
+  const n=(i+stops.length)%stops.length;
+  stops[n].scrollIntoView({block:'start'});
+  if(focus)panels[n].querySelector('.open').focus({preventScroll:true});
+}
+projectNav.onkeydown=e=>{
+  const direction={ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(!direction)return;
+  e.preventDefault();
+  const i=(indicators.indexOf(e.target)+direction+indicators.length)%indicators.length;
+  indicators[i].focus({preventScroll:true});
+  goToProject(i);
+};
 projectsData.forEach((project,i)=>{
   const panel=document.createElement('div');
   panel.className='panel theme'+i;
-  panel.id='work-'+(i+1);
+  stack.append(stops[i]);
   panel.innerHTML=`<button class="open" aria-label="View ${project.title}">
     <span class="caption"><small>0${i+1} / 03 &nbsp; · &nbsp; ${labels[i]}</small>
     <strong>${project.title}</strong><span class="desc">${project.creative}</span>
@@ -93,6 +130,10 @@ projectsData.forEach((project,i)=>{
     <div class="controls"><button aria-label="Previous project preview">←</button><button aria-label="Next project preview">→</button></div>`;
   $('#stack').append(panel);
   const open=panel.querySelector('.open');
+  panel.addEventListener('focusin',event=>{
+    // Tabbing can otherwise land on a card underneath the active one.
+    if(event.target.matches(':focus-visible') && i!==selected && !dialog.open)goToProject(i);
+  });
   open.onpointermove=e=>{
     if(e.pointerType!=='mouse'||reduced.matches)return;
     const rect=open.getBoundingClientRect();
@@ -104,17 +145,20 @@ projectsData.forEach((project,i)=>{
     showCase();
   };
   function jump(direction){
-    const target=$('#work-'+((i+direction+3)%3+1));
-    target.scrollIntoView();
-    target.querySelector('.open').focus({preventScroll:true});
+    goToProject(i+direction,true);
   }
   panel.querySelectorAll('.controls button').forEach((btn,j)=>btn.onclick=()=>jump(j?1:-1));
   panel.onkeydown=e=>{
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(e.key==='ArrowLeft'?-1:1)}
   };
+  open.onpointerleave=()=>{
+    open.style.removeProperty('--px');
+    open.style.removeProperty('--py');
+  };
   let start;
-  open.ontouchstart=e=>start=e.touches[0];
+  open.ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null;
   open.ontouchend=e=>{
+    if(!start)return;
     const end=e.changedTouches[0], dx=end.clientX-start.clientX;
     if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(end.clientY-start.clientY)*1.5){
       e.preventDefault();jump(dx<0?1:-1);
@@ -231,9 +275,41 @@ for(const node of [...words.childNodes]){
 const sections=[...document.querySelectorAll('main section')];
 const clamp=v=>Math.min(1,Math.max(0,v));
 const panels=[...document.querySelectorAll('.panel')];
+let selected=-1;
+const smooth=t=>t*t*(3-2*t);
+function syncWork(height){
+  const pin=parseFloat(getComputedStyle(stack).getPropertyValue('--pin'));
+  const tops=stops.map(stop=>stop.getBoundingClientRect().top);
+  const sizes=panels.map(panel=>panel.offsetHeight);
+  const available=Math.max(1,height-pin);
+  // Only pin when the entire card, including its controls, fits.
+  const sticky=!reduced.matches && sizes.every(size=>size<=available-6);
+  stack.classList.toggle('pinned',sticky);
+  const midpoint=pin+Math.min(available,sizes[0])*.48;
+  let index=0;
+  panels.forEach((panel,i)=>{
+    const span=Math.min(available,sizes[i]);
+    if(tops[i]<=midpoint)index=i;
+    const enter=smooth(clamp((tops[i]-pin)/span));
+    const cover=i+1<tops.length?smooth(clamp(1-(tops[i+1]-pin)/span)):0;
+    panel.style.setProperty('--enter',reduced.matches?0:enter);
+    panel.style.setProperty('--overlap',sticky?cover:0);
+  });
+  if(index===selected)return;
+  selected=index;
+  indicators.forEach((button,i)=>{
+    if(i===index)button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  const title=projectNav.firstElementChild;
+  title.getAnimations().forEach(animation=>animation.cancel());
+  title.textContent=number(index+1)+' / '+number(panels.length)+'  ·  '+projectsData[index].title;
+  if(!reduced.matches)title.animate([{transform:'translateY(45%)',opacity:.25},{transform:'none',opacity:1}],{duration:240,easing:'ease-out'});
+}
 function sync(){
   const height=innerHeight;
-  const current=sections.filter(s=>s.getBoundingClientRect().top<=height*.33).pop()||hero;
+  const current=scrollY+height>=document.documentElement.scrollHeight-1?$('#contact'):sections.filter(s=>s.getBoundingClientRect().top<=height*.33).pop()||hero;
+  syncWork(height);
   const label=current===hero?'Home':current.querySelector('h2').firstChild.textContent.trim();
   if($('#where').textContent!==label) $('#where').textContent=label;
   $('header').classList.toggle('compact',scrollY>70);
@@ -247,11 +323,6 @@ function sync(){
   hero.style.setProperty('--exit',clamp(scrollY/hero.offsetHeight));
   const read=clamp((height*.94-words.getBoundingClientRect().top)/(height*.56));
   [...words.children].forEach((word,i)=>word.style.opacity=.22+.78*clamp(read*10-i));
-  panels.forEach((panel,i)=>{
-    const next=panels[i+1];
-    const overlap=next?clamp(1-(next.getBoundingClientRect().top-85)/panel.offsetHeight):0;
-    panel.style.setProperty('--overlap',overlap);
-  });
   const timeline=$('#experience');
   timeline.style.setProperty('--line',clamp((height*.7-timeline.getBoundingClientRect().top)/timeline.offsetHeight));
   $('#contact').style.setProperty('--in',clamp((height-$('#contact').getBoundingClientRect().top)/height));
@@ -263,7 +334,15 @@ function schedule(){
   requestAnimationFrame(()=>{pending=false;sync()});
 }
 addEventListener('scroll',schedule,{passive:true});
-new ResizeObserver(schedule).observe(document.body);
+const observer=new ResizeObserver(schedule);
+[document.body,projectNav,...panels].forEach(el=>observer.observe(el));
+reduced.addEventListener('change',()=>{
+  hero.style.removeProperty('--exit');
+  $('#experience').style.removeProperty('--line');
+  $('#contact').style.removeProperty('--in');
+  [...words.children].forEach(word=>word.style.removeProperty('opacity'));
+  schedule();
+});
 addEventListener('resize',schedule);
 sync();
 let lastPoint,trailIndex=0;
