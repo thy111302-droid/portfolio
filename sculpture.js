@@ -22,20 +22,24 @@
   uniform vec2 angle;
   uniform float resolution;
   out vec4 pixel;
-  float box(vec2 p,vec2 size){
-    vec2 d=abs(p)-size;
-    return length(max(d,0.))+min(max(d.x,d.y),0.);
+  float intersectRounded(float a,float b,float radius){
+    vec2 d=vec2(a,b)+radius;
+    return length(max(d,0.))+min(max(d.x,d.y),0.)-radius;
   }
   float arch(vec2 p,float r,float left){
-    return max(length(vec2(max(0.,p.x+.12),p.y))-r,left-p.x);
+    return intersectRounded(length(vec2(max(0.,p.x+.12),p.y))-r,left-p.x,.041);
   }
   float model(vec3 p){
     vec2 q=vec2(-p.z,p.y);
-    float d=max(arch(q,.945,-.835),-arch(q,.655,-.565));
-    float stem=box(p.xy-vec2(0.,-.10),vec2(.195,.845));
-    float bar=box(p.xy-vec2(0.,.795),vec2(.92,.15));
+    float d=max(arch(q,.958,-.846),-arch(q,.704,-.612));
+    // The D alone defines the top and bottom planes. Extending the T
+    // cutter through both planes avoids a second coincident bevel.
+    float stem=abs(p.x)-.165;
+    float bar=intersectRounded(abs(p.x)-.935,.694-p.y,.035);
     float t=min(stem,bar);
-    return length(max(vec2(d,t),0.))+min(max(d,t),0.)-.055;
+    t-=.027*pow(max(0.,1.-abs(stem-bar)/.108),2.);
+    float crown=.038*dot(p,p)-.034+.009*sin(4.*p.x+2.*p.y)*cos(3.*p.z);
+    return intersectRounded(d,t,.014)-.043+crown;
   }
   vec3 normal(vec3 p){
     vec2 e=vec2(.001,0.);
@@ -50,15 +54,24 @@
     }
     return max(.34,1.-shade*.155);
   }
-  float shadow(vec3 p,vec3 light){
-    float s=1.,t=.025;
-    for(int i=0;i<18;i++){
-      float h=model(p+light*t);
-      s=min(s,3.*h/t);
-      t+=max(.02,h);
-      if(h<.001||t>2.)break;
-    }
-    return clamp(s,0.,1.);
+  // Angular widths include the blur of a low-roughness polished surface.
+  float strip(float v,float width,float blur){
+    return 1.-smoothstep(width,width+blur,abs(v));
+  }
+  vec3 studio(vec3 r){
+    float h=r.y+.24*r.x-.13*r.z;
+    vec3 light=vec3(.017,.020,.026);
+    light+=vec3(.71,.76,.82)*strip(h-.51,.15,.23);
+    light+=vec3(.35,.39,.45)*strip(h+.45,.11,.21);
+    light+=vec3(2.4)*strip(h-.135,.018,.042);
+    light+=vec3(1.7)*strip(r.x+.28*r.z+.54,.045,.09);
+    light+=vec3(1.2)*strip(r.x-.57*r.z-.58,.12,.19);
+    light+=vec3(2.)*strip(r.z+.55*r.y-.16,.026,.057);
+    light+=vec3(.86,.092,.019)*smoothstep(.59,.91,-r.y);
+    light+=vec3(.84,.075,.013)*strip(h+.72,.025,.055);
+    light*=1.-.94*strip(r.z+.23*r.x+.49*r.y+.31,.052,.095);
+    light+=vec3(2.6)*strip(h+.24,.009,.029);
+    return light;
   }
   void main(){
     float yaw=angle.x, pitch=angle.y;
@@ -84,19 +97,18 @@
     }
     if(t>10.||model(p)>.001){pixel=vec4(0.);return;}
     vec3 n=normal(p);
-    vec3 key=normalize(up*1.35-right*.85+front*.65);
-    float ao=occlusion(p,n);
-    float diffuse=max(dot(n,key),0.)*shadow(p+.006*n,key);
-    float spec=pow(max(0.,dot(n,normalize(key-ray))),38.);
-    float rim=pow(1.-max(0.,dot(n,-ray)),3.);
-    vec3 base=vec3(.64,.55,.47)+vec3(.20,.24,.25)*dot(n,up);
-    base+=vec3(.10,.125,.14)*dot(n,front);
-    base+=vec3(.13,.04,.01)*max(dot(n,right),0.);
-    base+=.052*vec3(1.,.88,.75)*clamp(p.y+.4,0.,1.);
-    base+=vec3(.16,.05,.01)*max(-dot(n,up),0.);
-    vec3 color=base*ao+vec3(.38,.40,.44)*diffuse+.30*spec+.13*rim;
-    float grain=fract(sin(dot(gl_FragCoord.xy,vec2(13.71,78.23)))*43758.5);
-    pixel=vec4(color+(grain-.5)*.014,1.);
+    // Reflect the view ray into a fixed studio. A finite radius gives
+    // parallax across broad faces even at the orthographic end views.
+    vec3 r=reflect(ray,n);
+    vec3 hit=p+r*(-dot(p,r)+sqrt(dot(p,r)*dot(p,r)+9.-dot(p,p)));
+    vec3 env=normalize(vec3(dot(hit,right),dot(hit,up),dot(hit,front)));
+    float facing=clamp(dot(n,-ray),0.,1.);
+    vec3 f0=vec3(.94,.95,.97);
+    vec3 fresnel=f0+(1.-f0)*pow(1.-facing,5.);
+    vec3 color=studio(env)*fresnel*occlusion(p,n);
+    // Soft shoulder for bright light cards, followed by display gamma.
+    color=color*(2.51*color+.03)/(color*(2.43*color+.59)+.14);
+    pixel=vec4(pow(clamp(color,0.,1.),vec3(.4545)),1.);
   }`;
   const program=gl.createProgram();
   function attach(type,code){
