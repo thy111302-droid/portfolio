@@ -10,34 +10,35 @@
 </head>
 <body>
 <header>
-<a href="#home"><b>TD</b> Thy Dinh</a>
-<button id="menu" aria-label="Open menu" aria-haspopup="dialog" aria-controls="links">+</button>
+<a class="brand" href="#home" aria-label="Thy Dinh home">TD</a>
+<span id="where">Home</span>
+<a class="shortcut" href="#projects">Projects</a>
+<button id="menu" aria-haspopup="dialog" aria-controls="links">Menu <span>☰</span></button>
+<i id="progress"></i>
 </header>
 <dialog id="links" aria-label="Navigation">
-<button id="close" aria-label="Close menu">×</button>
+<button id="close">Close ×</button>
 <nav><a href="#home">Home</a><a href="#about">About</a><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#contact">Contact</a></nav>
 <a href="mailto:thy111302@gmail.com">thy111302@gmail.com ↗</a>
 </dialog>
 <main>
 <section id="home">
-<div id="projects" tabindex="-1" aria-label="Selected projects"></div>
-<div class="stage">
-<div class="intro">
-<small>Berlin · Creative Industries Management</small>
-<h1>I question the obvious, <span>uncover the problem, and create meaningful solutions.</span></h1>
-<a class="cta" href="#projects">Selected projects ↓</a>
-</div>
-<div class="gallery">
-<div class="heading"><h2>Selected Projects</h2><p>Market research, marketing strategy and startup communication at WURP.</p></div>
-<div id="stack"></div>
-</div>
-</div>
+<div class="meta">Creative Industries Management <span>Berlin &nbsp; <time id="berlin"></time></span></div>
+<h1 aria-label="Thy Dinh"><span>THY</span> <span>DINH</span></h1>
+<button id="knot" aria-label="Rotate the knot"><img src="assets/knot.png" alt="" fetchpriority="high"></button>
+<div class="intro"><p>I question the obvious, uncover the problem, and create meaningful solutions.</p>
+<a class="cta" href="#projects">Selected projects <b>↓</b></a></div>
 </section>
 <section id="about">
-<div class="statement"><h2>About me</h2><h3>I like finding out <em>why</em> something isn’t working.</h3>
+<h2>About me</h2>
+<div class="quote">I like finding out <em>why</em> something isn’t working.</div>
+<div class="split"><div class="balance">50% <span>Analytical thinking</span><em>×</em> 50% <span>Creative problem-solving</span></div>
 <div><p>I’m Thy, a Creative Industries Management student at SRH University in Berlin. Working on practical projects alongside my studies has helped me see what draws me in. I like getting close to the details of a process, finding where it breaks down and imagining how it could work better.</p>
  <p>During three months as a Marketing and Social Media Intern at WURP, a Berlin tech startup, I moved from familiar B2C territory into B2B research. Comparing competitors and exploring customer needs gave me a starting point for developing marketing ideas.</p></div></div>
-<div class="balance"><div>50%<span>Analytical thinking</span></div><i>×</i><div>50%<span>Creative problem-solving</span></div></div>
+</section>
+<section id="projects">
+<h2>Selected projects <sup>03</sup></h2>
+<div id="stack"></div>
 </section>
 <section id="experience" class="paper">
  <h2>Experience</h2>
@@ -74,18 +75,13 @@
 </details>
 </section>
 <section id="contact">
-<div><small>Get in touch</small><h2>Let’s talk.</h2><p>Interested in research, marketing or a creative collaboration?</p></div>
-<div><a id="email" href="mailto:thy111302@gmail.com">thy111302@gmail.com</a>
+<h2>Contact</h2>
+<div class="end">Let’s <img src="assets/knot.png" alt=""><br>connect.</div>
+<a id="email" href="mailto:thy111302@gmail.com">thy111302@gmail.com</a>
 <button id="copy" aria-live="polite">Copy email</button>
-<a class="cta" href="https://www.linkedin.com/in/thy-đinh-534a8338a/">LinkedIn ↗</a></div>
+<a href="https://www.linkedin.com/in/thy-đinh-534a8338a/">LinkedIn ↗</a>
+<div class="foot"><a href="#about">About</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#home">Back to top ↑</a></div>
 </section>
-<footer>
-<div class="signature"><svg viewBox="0 0 1000 269" role="img" aria-label="Thy Dinh"><text x="1" y="207" textLength="990" lengthAdjust="spacingAndGlyphs">Thy Dinh</text></svg></div>
-<div class="foot"><span>© 2026 Thy Dinh</span>
-<a href="https://www.linkedin.com/in/thy-đinh-534a8338a/" aria-label="LinkedIn">in</a>
-<a href="mailto:thy111302@gmail.com" aria-label="Email Thy">@</a>
-<a href="#home" aria-label="Back to top">↑</a></div>
-</footer>
 </main>
 <dialog id="case" aria-labelledby="caseTitle">
  <div class="toolbar"><button id="back">← Projects</button><button id="previous">← Prev</button><span id="caseNumber"></span><button id="next">Next →</button></div>

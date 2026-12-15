@@ -65,6 +65,20 @@ menu.onclick=async e=>{
   section.scrollIntoView();
 };
 
+const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'});
+function tick(){ $('#berlin').textContent=clock.format(new Date()); }
+tick();
+setInterval(tick,15000);
+const hero=$('#home');
+const knot=$('#knot');
+let turns=0;
+knot.onclick=()=>knot.style.setProperty('--spin', (++turns*120)+'deg');
+hero.onpointermove=e=>{
+  if(reduced.matches || e.pointerType!=='mouse')return;
+  knot.style.setProperty('--x',(e.clientX/innerWidth-.5)*46+'px');
+  knot.style.setProperty('--y',(e.clientY/innerHeight-.5)*34+'px');
+};
+hero.onpointerleave=()=>{knot.style.removeProperty('--x');knot.style.removeProperty('--y')};
 const covers = [
   ['puzzle.jpg', 'Your Idea and Our Marketing Strategy fit together. We Just Fit!'],
   ['chess.jpg', 'Orange queen facing a distant black king on a chessboard'],
@@ -75,28 +89,44 @@ covers.push(`<svg class="cover summit" viewBox="0 0 1254 566" overflow="hidden" 
   aria-label="Three attendees at the AsiaBerlin Summit exhibition booth">
   <image href="assets/events/summit-color.jpg" width="1254" height="1254"/>
 </svg>`);
-const labels=['Market strategy','Competitor analysis','Startup events'];
-const descriptions=[
-  'Connecting B2B customer needs with marketing ideas.',
-  'Comparing competitor messaging and identifying potential audiences.',
-  'Introducing WURP to founders and potential customers in Berlin.'
-];
+const labels=['Market strategy','Audience research','Startup events'];
 projectsData.forEach((project,i)=>{
-  const panel=document.createElement('button');
-  panel.className='panel';
+  const panel=document.createElement('div');
+  panel.className='panel theme'+i;
   panel.id='work-'+(i+1);
-  panel.setAttribute('aria-label','View '+project.title);
-  panel.innerHTML=`<span class="print"><span class="crop">${covers[i]}</span><small>${labels[i]}</small></span>
-    <span class="caption"><strong>${project.title}<b>↗</b></strong>${descriptions[i]}</span>`;
+  panel.innerHTML=`<button class="open" aria-label="View ${project.title}">
+    <span class="caption"><small>0${i+1} / 03 &nbsp; · &nbsp; ${labels[i]}</small>
+    <strong>${project.title}</strong><span class="desc">${project.creative}</span>
+    <span class="cta">View case study <b>↗</b></span></span>
+    <span class="print">${covers[i]}</span></button>
+    <div class="controls"><button aria-label="Previous project preview">←</button><button aria-label="Next project preview">→</button></div>`;
   $('#stack').append(panel);
-  panel.onclick=()=>{
+  const open=panel.querySelector('.open');
+  open.onpointermove=e=>{
+    if(e.pointerType!=='mouse'||reduced.matches)return;
+    const rect=open.getBoundingClientRect();
+    open.style.setProperty('--px',((e.clientX-rect.left)/rect.width-.5)*-20+'px');
+    open.style.setProperty('--py',((e.clientY-rect.top)/rect.height-.5)*-20+'px');
+  };
+  open.onclick=()=>{
     history.pushState({caseView:true},'', '#'+project.id);
     showCase();
   };
+  function jump(direction){
+    const target=$('#work-'+((i+direction+3)%3+1));
+    target.scrollIntoView();
+    target.querySelector('.open').focus({preventScroll:true});
+  }
+  panel.querySelectorAll('.controls button').forEach((btn,j)=>btn.onclick=()=>jump(j?1:-1));
   panel.onkeydown=e=>{
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-      e.preventDefault();
-      panels[(i+(e.key==='ArrowLeft'?2:1))%3].focus();
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(e.key==='ArrowLeft'?-1:1)}
+  };
+  let start;
+  open.ontouchstart=e=>start=e.touches[0];
+  open.ontouchend=e=>{
+    const end=e.changedTouches[0], dx=end.clientX-start.clientX;
+    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(end.clientY-start.clientY)*1.5){
+      e.preventDefault();jump(dx<0?1:-1);
     }
   };
 });
@@ -195,57 +225,71 @@ document.querySelectorAll('details').forEach((item,i)=>{
     item.open=!wasOpen;
   };
 });
-const panels=[...document.querySelectorAll('.panel')];
-const stage=$('.stage');
-const footer=$('footer');
-const clamp=t=>Math.max(0,Math.min(1,t));
-const ease=t=>t*t*(3-2*t);
-let distance,targets;
-function measure(){
-  const anchor=$('#projects');
-  anchor.style.top=reduced.matches?Math.max(0,$('.gallery').offsetTop-100)+'px':'';
-  distance=anchor.offsetTop;
-  const mobile=matchMedia('(max-width:720px)').matches;
-  const width=stage.clientWidth;
-  const height=Math.min(innerHeight,stage.offsetHeight);
-  const x=width*(mobile?.50:.692);
-  const bottom=$('.intro').offsetTop+$('.intro').offsetHeight;
-  const y=mobile?Math.max(bottom+Math.min(width*.33,height*.22),height*.715):Math.max(290,height*.52);
-  // Read untransformed grid geometry so a resize never compounds the last frame.
-  targets=panels.map((panel,i)=>{
-    const print=panel.firstElementChild;
-    const spread=mobile?width*.087:width*.066;
-    const scale=mobile?Math.min(.78, height*.325/print.offsetHeight):Math.min(1.38,height*.59/print.offsetHeight);
-    return {print,x:x+(i-1)*spread-panel.offsetLeft-print.offsetWidth/2,
-      y:y+[0,-.045,.013][i]*height-panel.offsetTop-print.offsetHeight/2,
-      rotation:[-6,0,6][i],scale:scale*(1-i*.043)};
-  });
-  sync();
-}
-function sync(){
-  const p=reduced.matches?1:clamp(scrollY/Math.max(1,distance));
-  const split=1-ease(p);
-  const flat=1-ease(clamp(p/.88));
-  for(const t of targets){
-    t.print.style.transform=`translate3d(${t.x*split}px,${t.y*split}px,0) rotate(${t.rotation*flat}deg) scale(${1+(t.scale-1)*split})`;
-    t.print.style.boxShadow=`0 ${2+10*split}px ${8+24*split}px rgb(0 0 0 / ${.04+.10*split})`;
+const words=$('.quote');
+for(const node of [...words.childNodes]){
+  if(node.nodeType!==3)continue;
+  const fragment=document.createDocumentFragment();
+  for(const token of node.textContent.split(/(\s+)/)){
+    if(!token.trim()){fragment.append(token);continue}
+    const word=document.createElement('span');
+    word.textContent=token;
+    fragment.append(word);
   }
-  stage.style.setProperty('--intro',1-ease(clamp(p/.42)));
-  stage.style.setProperty('--show',ease(clamp((p-.64)/.36)));
-  stage.classList.toggle('apart',p>.85);
-  $('.intro').inert=p>.42&&!reduced.matches;
-  const rect=footer.getBoundingClientRect();
-  const end=reduced.matches?1:ease(clamp((innerHeight-rect.top)/Math.min(rect.height,innerHeight*.86)));
-  footer.style.setProperty('--end',end);
+  node.replaceWith(fragment);
+}
+const sections=[...document.querySelectorAll('main section')];
+const clamp=v=>Math.min(1,Math.max(0,v));
+const panels=[...document.querySelectorAll('.panel')];
+function sync(){
+  const height=innerHeight;
+  const current=sections.filter(s=>s.getBoundingClientRect().top<=height*.33).pop()||hero;
+  const label=current===hero?'Home':current.querySelector('h2').firstChild.textContent.trim();
+  if($('#where').textContent!==label) $('#where').textContent=label;
+  $('header').classList.toggle('compact',scrollY>70);
+  $('header').classList.toggle('light',current.id==='contact'||current.id==='skills');
+  $('#progress').style.transform='scaleX('+clamp(scrollY/(document.documentElement.scrollHeight-height))+')';
+  for(const a of menu.querySelectorAll('nav a')){
+    if(a.hash==='#'+current.id)a.setAttribute('aria-current','location');
+    else a.removeAttribute('aria-current');
+  }
+  if(reduced.matches)return;
+  hero.style.setProperty('--exit',clamp(scrollY/hero.offsetHeight));
+  const read=clamp((height*.94-words.getBoundingClientRect().top)/(height*.56));
+  [...words.children].forEach((word,i)=>word.style.opacity=.22+.78*clamp(read*10-i));
+  panels.forEach((panel,i)=>{
+    const next=panels[i+1];
+    const overlap=next?clamp(1-(next.getBoundingClientRect().top-85)/panel.offsetHeight):0;
+    panel.style.setProperty('--overlap',overlap);
+  });
+  const timeline=$('#experience');
+  timeline.style.setProperty('--line',clamp((height*.7-timeline.getBoundingClientRect().top)/timeline.offsetHeight));
+  $('#contact').style.setProperty('--in',clamp((height-$('#contact').getBoundingClientRect().top)/height));
 }
 let pending=false;
-addEventListener('scroll',()=>{
+function schedule(){
   if(pending)return;
   pending=true;
   requestAnimationFrame(()=>{pending=false;sync()});
-},{passive:true});
-addEventListener('resize',measure);
-new ResizeObserver(measure).observe(stage);
-reduced.addEventListener('change',measure);
-document.fonts.ready.then(measure);
-measure();
+}
+addEventListener('scroll',schedule,{passive:true});
+new ResizeObserver(schedule).observe(document.body);
+addEventListener('resize',schedule);
+sync();
+let lastPoint,trailIndex=0;
+words.onpointermove=e=>{
+  if(e.pointerType!=='mouse'||reduced.matches||innerWidth<900)return;
+  const {clientX:x,clientY:y}=e;
+  if(lastPoint && Math.hypot(x-lastPoint.x,y-lastPoint.y)<150)return;
+  lastPoint={x,y};
+  const image=panels[trailIndex++%panels.length].querySelector('.cover').cloneNode(true);
+  image.classList.add('trail');
+  image.setAttribute('aria-hidden','true');
+  image.style.left=x+'px';
+  image.style.top=y+'px';
+  document.body.append(image);
+  image.animate([
+    {transform:'translate(-50%,-70%) scale(.6)',opacity:0},
+    {transform:'translate(-50%,-95%) rotate(9deg)',opacity:1,offset:.3},
+    {transform:'translate(-50%,-125%) rotate(-7deg)',opacity:0}
+  ],{duration:690}).onfinish=()=>image.remove();
+};
